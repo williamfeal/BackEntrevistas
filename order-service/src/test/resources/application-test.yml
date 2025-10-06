@@ -1,0 +1,25 @@
+spring:
+  cache:
+    type: simple
+  datasource:
+    url: jdbc:tc:postgresql:16-alpine:///orders_test
+    driver-class-name: org.testcontainers.jdbc.ContainerDatabaseDriver
+    username: orders
+    password: orders
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  kafka:
+    bootstrap-servers: ${KAFKA_TEST_BOOTSTRAP_SERVERS:localhost:19092}
+  flyway:
+    enabled: true
+  data:
+    redis:
+      host: localhost
+      port: 6379
+
+messaging:
+  topics:
+    order-created: test.orders.created
+    order-cancelled: test.orders.cancelled
+    payment-events: test.payments.status

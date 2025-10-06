@@ -1,0 +1,58 @@
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      default-filters:
+        - TokenRelay
+      routes:
+        - id: order-service
+          uri: http://order-service:8081
+          predicates:
+            - Path=/api/v1/orders/**
+          filters:
+            - StripPrefix=0
+        - id: order-service-swagger
+          uri: http://order-service:8081
+          predicates:
+            - Path=/swagger-ui/**, /v3/api-docs/**
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: ${SECURITY_JWKS_URI:http://localhost:8080/realms/demo/protocol/openid-connect/certs}
+      client:
+        provider:
+          keycloak:
+            issuer-uri: ${SECURITY_ISSUER_URI:http://localhost:8080/realms/demo}
+        registration:
+          gateway-client:
+            provider: keycloak
+            client-id: ${SECURITY_CLIENT_ID:gateway-client}
+            client-secret: ${SECURITY_CLIENT_SECRET:secret}
+            authorization-grant-type: client_credentials
+            scope: openid
+
+server:
+  port: 8080
+
+eureka:
+  client:
+    serviceUrl:
+      defaultZone: ${EUREKA_SERVER_URI:http://eureka-server:8761/eureka/}
+    register-with-eureka: true
+    fetch-registry: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+
+springdoc:
+  api-docs:
+    enabled: true
+
+logging:
+  level:
+    root: INFO

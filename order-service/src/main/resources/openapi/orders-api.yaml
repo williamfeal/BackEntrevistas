@@ -1,0 +1,218 @@
+openapi: 3.0.3
+info:
+  title: Orders Management API
+  version: 1.0.0
+  description: API para gestionar pedidos con enfoque hexagonal.
+servers:
+  - url: http://localhost:8081
+    description: Local
+paths:
+  /api/v1/orders:
+    post:
+      summary: Crea un nuevo pedido
+      operationId: createOrder
+      tags:
+        - Orders
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateOrderRequest'
+      responses:
+        '201':
+          description: Pedido creado
+          headers:
+            Location:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderResource'
+        '400':
+          description: Petición inválida
+    get:
+      summary: Lista todos los pedidos
+      operationId: listOrders
+      tags:
+        - Orders
+      responses:
+        '200':
+          description: Lista de pedidos
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OrderResource'
+  /api/v1/orders/{orderId}:
+    get:
+      summary: Obtiene un pedido por ID
+      operationId: getOrder
+      tags:
+        - Orders
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Pedido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderResource'
+        '404':
+          description: Pedido no encontrado
+    delete:
+      summary: Cancela un pedido
+      operationId: cancelOrder
+      tags:
+        - Orders
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Pedido cancelado
+  /api/v1/orders/{orderId}/status:
+    patch:
+      summary: Actualiza el estado de un pedido
+      operationId: updateOrderStatus
+      tags:
+        - Orders
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateOrderStatusRequest'
+      responses:
+        '200':
+          description: Pedido actualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderResource'
+        '400':
+          description: Petición inválida
+        '404':
+          description: Pedido no encontrado
+components:
+  schemas:
+    CreateOrderRequest:
+      type: object
+      required:
+        - customerId
+        - items
+      properties:
+        customerId:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CreateOrderItem'
+    CreateOrderItem:
+      type: object
+      required:
+        - productId
+        - quantity
+        - unitPrice
+      properties:
+        productId:
+          type: string
+        quantity:
+          type: integer
+          minimum: 1
+        unitPrice:
+          type: number
+          format: double
+          minimum: 0
+    UpdateOrderStatusRequest:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          enum:
+            - CREATED
+            - PAID
+            - FULFILLED
+            - CANCELLED
+    OrderResource:
+      type: object
+      required:
+        - id
+        - customerId
+        - status
+        - createdAt
+        - updatedAt
+        - totalAmount
+        - items
+      properties:
+        id:
+          type: string
+          format: uuid
+        customerId:
+          type: string
+        status:
+          type: string
+          enum:
+            - CREATED
+            - PAID
+            - FULFILLED
+            - CANCELLED
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        totalAmount:
+          type: number
+          format: double
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderLine'
+    OrderLine:
+      type: object
+      required:
+        - productId
+        - quantity
+        - unitPrice
+        - lineTotal
+      properties:
+        productId:
+          type: string
+        quantity:
+          type: integer
+        unitPrice:
+          type: number
+          format: double
+        lineTotal:
+          type: number
+          format: double
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+security:
+  - bearerAuth: []
